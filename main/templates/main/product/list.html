@@ -1,0 +1,142 @@
+{% extends "main/base.html" %}
+
+{% block title %}
+    {% if category %}
+        {{ category.name }}
+    {% else %}
+        Все товары
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Боковая панель с категориями -->
+    <div class="col-md-3">
+        <div class="list-group mb-4">
+            <a href="{% url 'main:product_list' %}" 
+               class="list-group-item list-group-item-action {% if not category %}active{% endif %}">
+                Все категории
+            </a>
+            {% for c in categories %}
+                <a href="{{ c.get_absolute_url }}" 
+                   class="list-group-item list-group-item-action {% if category.slug == c.slug %}active{% endif %}">
+                    {{ c.name }}
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Основной контент: товары -->
+    <div class="col-md-9">
+        <h1 class="mb-4">
+            {% if category %}
+                {{ category.name }}
+            {% else %}
+                Все товары
+            {% endif %}
+        </h1>
+
+        <!-- Панель сортировки -->
+        <div class="mb-4 d-flex justify-content-end">
+            <div class="btn-group" role="group">
+                <span class="me-2 align-self-center">Сортировать:</span>
+                <a href="?sort=name_asc{% if request.GET.page %}&page={{ request.GET.page }}{% endif %}" 
+                   class="btn btn-outline-secondary {% if sort == 'name_asc' %}active{% endif %}">
+                    А-Я
+                </a>
+                <a href="?sort=name_desc{% if request.GET.page %}&page={{ request.GET.page }}{% endif %}" 
+                   class="btn btn-outline-secondary {% if sort == 'name_desc' %}active{% endif %}">
+                    Я-А
+                </a>
+                <a href="?sort=price_asc{% if request.GET.page %}&page={{ request.GET.page }}{% endif %}" 
+                   class="btn btn-outline-secondary {% if sort == 'price_asc' %}active{% endif %}">
+                    Сначала дешёвые
+                </a>
+                <a href="?sort=price_desc{% if request.GET.page %}&page={{ request.GET.page }}{% endif %}" 
+                   class="btn btn-outline-secondary {% if sort == 'price_desc' %}active{% endif %}">
+                    Сначала дорогие
+                </a>
+            </div>
+        </div>
+
+        {% if products %}
+            <div class="row row-cols-1 row-cols-md-3 g-4">
+                {% for product in products %}
+                    <div class="col">
+                        <div class="card h-100">
+                            {% if product.image %}
+                                <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}">
+                            {% else %}
+                                <div class="card-img-top bg-secondary text-white text-center py-5">Нет фото</div>
+                            {% endif %}
+                            <div class="card-body">
+                                <h5 class="card-title">{{ product.name }}</h5>
+                                <p class="card-text">{{ product.description|truncatewords:20 }}</p>
+                                <p class="card-text"><strong>{{ product.price }} руб.</strong></p>
+                            </div>
+                            <div class="card-footer">
+                                <div class="d-flex gap-2">
+                                    <a href="{{ product.get_absolute_url }}" class="btn btn-primary flex-grow-1">
+                                        Подробнее
+                                    </a>
+                                    <button type="button" 
+                                            class="btn btn-success flex-grow-1 add-to-cart-btn"
+                                            data-product-id="{{ product.id }}">
+                                        <i class="fa fa-shopping-cart"></i> В корзину
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <!-- Пагинация -->
+            {% if products.has_other_pages %}
+                <nav aria-label="Page navigation" class="mt-5">
+                    <ul class="pagination justify-content-center">
+                        {% if products.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ products.previous_page_number }}{% if sort %}&sort={{ sort }}{% endif %}" aria-label="Previous">
+                                    <span aria-hidden="true">&laquo;</span>
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">&laquo;</span>
+                            </li>
+                        {% endif %}
+                        
+                        {% for num in products.paginator.page_range %}
+                            {% if products.number == num %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ num }}</span>
+                                </li>
+                            {% elif num > products.number|add:'-3' and num < products.number|add:'3' %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ num }}{% if sort %}&sort={{ sort }}{% endif %}">{{ num }}</a>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if products.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ products.next_page_number }}{% if sort %}&sort={{ sort }}{% endif %}" aria-label="Next">
+                                    <span aria-hidden="true">&raquo;</span>
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">&raquo;</span>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+            
+        {% else %}
+            <p>Товары не найдены.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
